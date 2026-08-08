@@ -1,0 +1,63 @@
+name: Deploy to GitHub Pages
+
+# Public repo → Actions minutes are free and unmetered, so production hosting costs nothing
+# and cannot touch the sibling repo's billing. That isolation is the whole point; see
+# CLAUDE.md. It is also why the app must stay statically exportable.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Never cancel a half-finished deploy — a cancelled Pages publish can leave the site in a
+# partially-updated state, unlike CI where cancelling is free.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build static export
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build
+        run: npm run build
+        env:
+          GITHUB_PAGES: "true"
+
+      # GitHub Pages runs Jekyll by default, and Jekyll SKIPS every directory whose name
+      # starts with an underscore — which is Next's entire `_next/` bundle directory. Without
+      # this file the site deploys "successfully" and then loads with no JS or CSS at all.
+      - name: Disable Jekyll processing
+        run: touch out/.nojekyll
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: out
+
+  deploy:
+    name: Publish
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

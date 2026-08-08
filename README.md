@@ -33,6 +33,15 @@ npm run dev
 npm run typecheck && npm test && npm run build
 ```
 
+## Deploy
+
+Static export to **GitHub Pages**, published by
+[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) on every push to `main`.
+Free and unmetered on a public repo.
+
+This is why the app must stay statically exportable: no API routes, no server actions, no
+SSR. Adding one fails the export build rather than degrading quietly.
+
 ## Layout
 
 ```

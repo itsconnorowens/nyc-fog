@@ -108,6 +108,21 @@ catch an improvised redesign of an existing one. That part is on you.
 - **NYC Open Data** — NTA 2020 boundaries, subway stations, LPC landmarks, parks.
 - **Vitest** for tests.
 
+## Deploy
+
+**Static export → GitHub Pages**, on every push to `main`. Free and unmetered because the
+repo is public.
+
+The original plan was a personal Vercel Hobby account; Vercel has since migrated personal
+accounts so they cannot host projects, which would have forced this into the shared
+`Con Codes` team and its on-demand budget — exactly the coupling we were avoiding. Static
+export is the better fit anyway, since the app was already designed to be client-only.
+
+**The constraint that follows:** no API routes, no server actions, no SSR, no middleware.
+`output: "export"` fails the build on any of them rather than degrading quietly, which is
+the behaviour we want. Needing one is a hosting decision to raise, not a thing to work
+around.
+
 ## Verification
 
 Before calling anything done:

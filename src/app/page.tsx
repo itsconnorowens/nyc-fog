@@ -1,24 +1,52 @@
-/**
- * Wave 0 holding page — deliberately undesigned.
- *
- * This exists to replace the create-next-app template (whose logos 404'd under basePath,
- * and whose Vercel branding is wrong for a Pages-hosted project). It is NOT a design
- * decision and should not be treated as a precedent: the real landing surface is a Wave 1
- * question, and building it means grounding it first — see docs/design/pattern-library.md.
- */
+"use client";
+
+import dynamic from "next/dynamic";
+import { useCallback, useMemo, useState } from "react";
+import { FirstRunCard } from "@/components/map/FirstRunCard";
+import { HoverLabel } from "@/components/map/HoverLabel";
+import { ProgressChip } from "@/components/map/ProgressChip";
+import { percentRevealed } from "@/lib/game/progress";
+import type { Neighborhood } from "@/lib/game/types";
+
+// maplibre-gl touches `window` at import time, and `output: "export"` prerenders every page
+// to HTML at build time. Without ssr:false the export build fails outright.
+const FogMap = dynamic(() => import("@/components/map/FogMap"), {
+  ssr: false,
+  loading: () => <div className="absolute inset-0 bg-[#0b1017]" />,
+});
+
 export default function Home() {
+  const [neighborhoods, setNeighborhoods] = useState<Neighborhood[]>([]);
+  const [revealed, setRevealed] = useState<ReadonlySet<string>>(() => new Set());
+  const [hovered, setHovered] = useState<Neighborhood | null>(null);
+
+  const reveal = useCallback((id: string) => {
+    setRevealed((prev) => {
+      if (prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.add(id);
+      return next;
+    });
+  }, []);
+
+  // ONE computation feeding both the number and the map. The chip can never disagree with
+  // the holes in the fog because there is nothing for it to disagree with.
+  const fraction = useMemo(
+    () => percentRevealed(neighborhoods, revealed),
+    [neighborhoods, revealed],
+  );
+
   return (
-    <main className="flex min-h-screen items-center justify-center bg-neutral-950 px-6 text-neutral-100">
-      <div className="max-w-md">
-        <h1 className="text-2xl font-semibold tracking-tight">nyc-fog</h1>
-        <p className="mt-3 text-neutral-400">
-          A fog-of-war exploration game for New York City. The city opens dark; answering a
-          place-based challenge burns the fog off that neighborhood permanently.
-        </p>
-        <p className="mt-6 text-sm text-neutral-500">
-          Wave 0 — scaffolding and guardrails only. There is no map yet.
-        </p>
-      </div>
+    <main className="relative h-screen w-screen overflow-hidden bg-[#0b1017]">
+      <FogMap
+        onNeighborhoodsLoaded={setNeighborhoods}
+        onReveal={reveal}
+        onHover={setHovered}
+        revealed={revealed}
+      />
+      <HoverLabel neighborhood={hovered} />
+      {revealed.size === 0 && <FirstRunCard />}
+      <ProgressChip fraction={fraction} />
     </main>
   );
 }

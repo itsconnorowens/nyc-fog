@@ -46,5 +46,5 @@ next-env.d.ts
 .claude/ralph-loop.local.md
 .claude/worktrees/
 
-# large map data — basemap extracts are fetched or hosted, never committed (see CLAUDE.md)
-public/data/*.pmtiles
+# build caches for the data scripts — raw downloads, the go-pmtiles binary, the extract
+.cache/

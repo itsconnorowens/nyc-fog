@@ -39,3 +39,12 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# claude code — local overrides only; settings.json, mcp.json and hooks/ ARE committed,
+# because the guardrails are part of the project, not part of one person's setup.
+.claude/settings.local.json
+.claude/ralph-loop.local.md
+.claude/worktrees/
+
+# large map data — basemap extracts are fetched or hosted, never committed (see CLAUDE.md)
+public/data/*.pmtiles

@@ -1,0 +1,10 @@
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+  test: {
+    // The rules core is pure and must stay that way — no DOM here. A test that needs a
+    // browser environment is a signal the logic drifted into the shell.
+    environment: "node",
+    include: ["src/**/*.{test,spec}.ts"],
+  },
+});

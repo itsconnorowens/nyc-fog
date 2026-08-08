@@ -1,36 +1,46 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# nyc-fog
 
-## Getting Started
+A fog-of-war exploration game for New York City.
 
-First, run the development server:
+The city opens dark. Answer a place-based challenge — a landmark, a subway line, a park, a
+bit of history — and the fog burns off that neighborhood permanently, in full colour.
+A single stat tracks how much of the city you have revealed. Newly revealed territory
+unlocks challenges in geographically **adjacent** neighborhoods, so the map spreads outward
+from wherever you started.
+
+The map is the progress bar. There is no score.
+
+> **Status: Wave 0.** Scaffolding, guardrails, and CI only — there is no map and no game
+> yet. See [`docs/`](docs/) and the roadmap in the sibling repo.
+
+## Stack
+
+Next.js (App Router) · TypeScript · Tailwind 4 · MapLibre GL JS · Protomaps · Vitest
+
+No API keys, no database, no accounts. The whole thing is static plus `localStorage`, which
+is what keeps it free to run and safe to open-source.
+
+Geographic and factual data from [NYC Open Data](https://opendata.cityofnewyork.us/).
+
+## Develop
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+```bash
+npm run typecheck && npm test && npm run build
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Layout
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```
+src/lib/game/      pure rules core — property-tested, no React or DOM
+src/components/    the shell — rendering, map, fog
+docs/design/       pattern library: how other products solved these problems
+.claude/           agent guardrails (hooks, lean MCP surface)
+```
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The split between the first two is deliberate and enforced by a test. See
+[`CLAUDE.md`](CLAUDE.md).

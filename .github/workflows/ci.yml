@@ -1,0 +1,41 @@
+name: CI
+
+# Public repo: GitHub Actions minutes are free and unmetered here, which is exactly why
+# this repo is public (see CLAUDE.md). Keep the gate cheap anyway — it is the deterministic
+# oracle that lets agents move fast in src/lib/game/, and a slow gate stops being run.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Typecheck, test, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build

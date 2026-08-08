@@ -21,6 +21,14 @@ const nextConfig: NextConfig = {
 
   basePath,
 
+  // Expose the basePath to client code. `next/link` applies basePath on its own, but a raw
+  // asset reference does NOT — `<Image src="/next.svg">` requests `/next.svg`, which 404s
+  // under a project-site basePath even though the file is served at `/nyc-fog/next.svg`.
+  // This is what `asset()` in src/lib/asset.ts reads; a guard test enforces its use.
+  env: {
+    NEXT_PUBLIC_BASE_PATH: basePath ?? "",
+  },
+
   // Pin the workspace root. Without this Turbopack walks UP looking for a lockfile and
   // infers `/Users/<you>` as the root (there is a stray package-lock.json in the home
   // directory on this machine), which silently changes module resolution and file tracing.

@@ -137,6 +137,10 @@ export default function FogMap({
               tiles: [`${location.origin}${asset("/tiles/{z}/{x}/{y}.pbf")}`],
               minzoom: 0,
               maxzoom: 14,
+              // Without bounds MapLibre requests tiles across the whole world at low zoom and
+              // every one outside the five-borough pyramid 404s - four of them on first paint.
+              // Matches the extract's bbox (see public/tiles/manifest.json).
+              bounds: [-74.2591, 40.4774, -73.7002, 40.9176],
               attribution:
                 '<a href="https://protomaps.com">Protomaps</a> &copy; <a href="https://openstreetmap.org">OpenStreetMap</a> &middot; Neighborhoods: <a href="https://www.nyc.gov/planning">NYC DCP</a>',
             },
@@ -240,7 +244,11 @@ export default function FogMap({
       });
 
       mapRef.current = map;
-      map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
+      // NO NavigationControl. Its default skin is a white #fff rounded group sitting 10px
+      // off the bottom edge, which on a near-black canvas makes it the single brightest
+      // object on screen - louder than the accent chip that is supposed to be the one focal
+      // point - and puts it on a different baseline from our own chrome at 24px. Scroll and
+      // pinch already zoom; the bespoke recentre button is the deliberate replacement.
 
       // MapLibre measures its container once at construction and then only listens to WINDOW
       // resize - it does not observe the container itself. This component mounts via a
@@ -381,7 +389,7 @@ export default function FogMap({
       */}
       <div ref={container} className="h-full w-full" />
       {error && (
-        <div className="absolute left-1/2 top-6 z-20 -translate-x-1/2 rounded-lg border border-red-400/40 bg-red-950/90 px-4 py-2 text-sm text-red-200">
+        <div className="pointer-events-none absolute left-1/2 top-6 z-20 -translate-x-1/2 rounded-lg border border-red-400/40 bg-red-950/90 px-4 py-2 text-sm text-red-200">
           Map error: {error}
         </div>
       )}

@@ -1,8 +1,13 @@
 @import "tailwindcss";
 
+/*
+ * The surface is permanently dark - it is a night map under fog, and there is no light mode
+ * to honour. The create-next-app scaffold shipped a light `--background: #ffffff` plus a
+ * prefers-color-scheme override, which only ever showed up as a white flash on overscroll.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #0b1017;
+  --foreground: #ededed;
 }
 
 @theme inline {
@@ -12,15 +17,15 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+/*
+ * NOTE the absence of a `font-family` here. The scaffold shipped
+ * `font-family: Arial, Helvetica, sans-serif` on this rule, which silently beat the Geist
+ * wiring in layout.tsx: the theme puts Geist on `html` via a @layer rule, and an unlayered
+ * `body` declaration outranks both the layer and the inherited value. Every piece of chrome
+ * rendered in Arial while both Geist woff2 files were still downloaded and used by nothing.
+ * Leaving this off lets Tailwind's --default-font-family resolve to Geist.
+ */
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
 }

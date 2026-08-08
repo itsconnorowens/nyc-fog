@@ -117,6 +117,39 @@ function simplify() {
   execFileSync(bin, args, { stdio: ["ignore", "inherit", "inherit"] });
 }
 
+/**
+ * The dissolved city silhouette: all 262 polygons merged into one outline.
+ *
+ * This exists for the LIT RIM. Without it the fogged city reads as a hole punched in the
+ * map rather than as a place under fog - a dark mass with a hard edge against a bright
+ * surround looks like missing data. A thin bright stroke along the shoreline separates the
+ * dark subject from the dark surround, which is what makes the eye read "silhouette"
+ * instead of "void".
+ */
+function dissolveOutline() {
+  const bin = join(ROOT, "node_modules", ".bin", "mapshaper");
+  const out = join(ROOT, "public", "data", "nyc-outline.geojson");
+  execFileSync(
+    bin,
+    ["-i", OUT, "-dissolve", "-o", "precision=0.00001", "format=geojson", out],
+    { stdio: ["ignore", "inherit", "inherit"] },
+  );
+  // Dissolving drops every attribute, so mapshaper emits a bare GeometryCollection rather
+  // than a FeatureCollection. Normalise it - MapLibre's geojson source wants Features.
+  const raw = JSON.parse(readFileSync(out, "utf8"));
+  if (raw.type === "GeometryCollection") {
+    writeFileSync(
+      out,
+      JSON.stringify({
+        type: "FeatureCollection",
+        features: raw.geometries.map((geometry) => ({ type: "Feature", properties: {}, geometry })),
+      }),
+    );
+  }
+  const bytes = statSync(out).size;
+  console.log(`✓ public/data/nyc-outline.geojson (${(bytes / 1024).toFixed(0)} KB)`);
+}
+
 function finalize(areas) {
   const fc = JSON.parse(readFileSync(OUT, "utf8"));
   if (fc.features.length !== EXPECTED_FEATURES) {
@@ -146,3 +179,4 @@ await fetchRaw();
 const areas = areaByCode(validate(JSON.parse(readFileSync(RAW, "utf8"))));
 simplify();
 finalize(areas);
+dissolveOutline();

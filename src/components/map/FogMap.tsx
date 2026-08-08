@@ -20,20 +20,49 @@ const FOG_FILL_COLOR: DataDrivenPropertyValueSpecification<string> = [
   "match",
   ["get", "boroname"],
   "Manhattan",
-  "#0d1219",
+  "#141d2b",
   "Brooklyn",
-  "#0b1017",
+  "#101827",
   "Queens",
-  "#0c1118",
+  "#121a29",
   "Bronx",
-  "#0a0f15",
+  "#0e1523",
   "Staten Island",
-  "#0b1016",
-  "#0b1017",
+  "#0f1725",
+  "#101827",
 ];
 
-const FOG_OPACITY = 0.94;
-const FOG_OPACITY_HOVER = 0.78;
+/**
+ * Fog opacity is the most important number in this file, and 0.94 was wrong.
+ *
+ * At 0.94 nothing of the city survives, so a bright legible surround wraps a flat black
+ * shape and the eye reads MISSING DATA, not weather. The fix is not a different colour, it
+ * is letting the city ghost through: around 0.86 the white street grid and the green of the
+ * parks come through as faint texture, and texture is what says "something is under there".
+ */
+const FOG_OPACITY = 0.86;
+const FOG_OPACITY_HOVER = 0.66;
+
+/** How long one neighborhood takes to burn off, in ms. */
+const REVEAL_MS = 750;
+
+/**
+ * The fog's opacity for one feature. Reads a numeric `fog` feature-state when present so the
+ * reveal can be ANIMATED, and otherwise falls back to the hover/base constants.
+ *
+ * Hand-animated because MapLibre refuses to transition data-driven paint values (see
+ * `TransitioningPropertyValue.possiblyEvaluate`: it snaps to the data-driven value so layout
+ * can build vertex buffers). `fill-opacity-transition` is therefore INERT on an expression
+ * like this one and the reveal is a hard cut. Driving a numeric feature-state from
+ * requestAnimationFrame restores the burn-off, and unlike the two-layer alternative it
+ * handles several neighborhoods animating at once.
+ */
+const fogOpacity = (base: number, hover: number) =>
+  [
+    "coalesce",
+    ["feature-state", "fog"],
+    ["case", ["boolean", ["feature-state", "hover"], false], hover, base],
+  ] as unknown as DataDrivenPropertyValueSpecification<number>;
 
 export interface FogMapProps {
   onNeighborhoodsLoaded: (neighborhoods: Neighborhood[]) => void;
@@ -52,6 +81,8 @@ export default function FogMap({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- maplibre types load async
   const mapRef = useRef<any>(null);
   const hovered = useRef<string | null>(null);
+  /** Ids mid-burn-off, so the revealed-state effect does not snap them to 0 underneath. */
+  const animating = useRef<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
 
   // Keep the newest callbacks reachable from handlers that are registered on the map exactly
@@ -109,6 +140,10 @@ export default function FogMap({
               attribution:
                 '<a href="https://protomaps.com">Protomaps</a> &copy; <a href="https://openstreetmap.org">OpenStreetMap</a> &middot; Neighborhoods: <a href="https://www.nyc.gov/planning">NYC DCP</a>',
             },
+            outline: {
+              type: "geojson",
+              data: asset("/data/nyc-outline.geojson"),
+            },
             nta: {
               type: "geojson",
               data: asset("/data/nta2020.geojson"),
@@ -130,14 +165,7 @@ export default function FogMap({
               source: "nta",
               paint: {
                 "fill-color": FOG_FILL_COLOR,
-                "fill-opacity": [
-                  "case",
-                  ["boolean", ["feature-state", "revealed"], false],
-                  0,
-                  ["boolean", ["feature-state", "hover"], false],
-                  FOG_OPACITY_HOVER,
-                  FOG_OPACITY,
-                ],
+                "fill-opacity": fogOpacity(FOG_OPACITY, FOG_OPACITY_HOVER),
                 // Adjacent fills share an edge; antialiasing each one separately leaves a
                 // visible hairline seam grid across the whole city.
                 "fill-antialias": false,
@@ -151,12 +179,40 @@ export default function FogMap({
               paint: {
                 "line-color": "#8fa4c0",
                 "line-width": 0.5,
-                "line-opacity": [
-                  "case",
-                  ["boolean", ["feature-state", "revealed"], false],
-                  0,
-                  0.16,
-                ],
+                // Same feature-state as the fill, so a boundary fades out in step with the
+                // fog it belongs to rather than snapping off at the end of the animation.
+                "line-opacity": fogOpacity(0.18, 0.3),
+              },
+            },
+            // ---- the lit rim ----
+            // A dark mass with a hard edge against a bright surround reads as a hole in the
+            // map. A lit edge is what separates a dark SUBJECT from its surround, and it does
+            // more than anything else here to make the city read as a silhouette under fog
+            // rather than as missing data. Two layers: a wide blurred halo suggesting light
+            // scattering off the water, and a thin bright shoreline on top.
+            //
+            // Deliberately a light VALUE (pale blue-white), not a hue - the surface spends its
+            // one saturated colour on the chip and the hover stroke, and a second accent here
+            // would break that.
+            {
+              id: "rim-glow",
+              type: "line",
+              source: "outline",
+              paint: {
+                "line-color": "#7fb0e8",
+                "line-width": ["interpolate", ["linear"], ["zoom"], 9, 6, 13, 14],
+                "line-blur": ["interpolate", ["linear"], ["zoom"], 9, 6, 13, 16],
+                "line-opacity": 0.32,
+              },
+            },
+            {
+              id: "rim",
+              type: "line",
+              source: "outline",
+              paint: {
+                "line-color": "#dce9fb",
+                "line-width": ["interpolate", ["linear"], ["zoom"], 9, 0.8, 13, 1.6],
+                "line-opacity": 0.75,
               },
             },
             {
@@ -252,10 +308,34 @@ export default function FogMap({
         setHover(null);
         map.getCanvas().style.cursor = "";
       });
+      /**
+       * Burn the fog off one neighborhood over REVEAL_MS, eased out so it clears quickly and
+       * then settles - which reads as burning off rather than as a linear dissolve.
+       */
+      const burnOff = (id: string) => {
+        if (animating.current.has(id)) return;
+        animating.current.add(id);
+        const from = hovered.current === id ? FOG_OPACITY_HOVER : FOG_OPACITY;
+        const start = performance.now();
+        const step = (now: number) => {
+          if (disposed) return;
+          const t = Math.min((now - start) / REVEAL_MS, 1);
+          map.setFeatureState({ source: "nta", id }, { fog: from * (1 - (1 - Math.pow(1 - t, 3))) });
+          if (t < 1) requestAnimationFrame(step);
+          else animating.current.delete(id);
+        };
+        requestAnimationFrame(step);
+      };
+
       map.on("click", "fog", (e: { features?: Array<{ id?: string | number }> }) => {
         const id = e.features?.[0]?.id;
         if (id == null) return;
-        handlers.current.onReveal(String(id));
+        const key = String(id);
+        // Animate here rather than in the revealed-state effect: that effect also runs for
+        // reveals restored from a save, which must appear instantly rather than replaying
+        // every burn-off at once.
+        burnOff(key);
+        handlers.current.onReveal(key);
       });
     })().catch((e: unknown) => {
       setError(e instanceof Error ? e.message : String(e));
@@ -276,7 +356,9 @@ export default function FogMap({
     if (!map) return;
     const apply = () => {
       for (const id of revealed) {
-        map.setFeatureState({ source: "nta", id }, { revealed: true });
+        // Skip anything mid-burn-off - writing fog:0 here would cut the animation short.
+        if (animating.current.has(id)) continue;
+        map.setFeatureState({ source: "nta", id }, { fog: 0 });
       }
     };
     if (map.isStyleLoaded()) apply();

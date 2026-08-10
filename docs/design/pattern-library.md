@@ -100,6 +100,7 @@ rejected_. Knowing why we said no is why we do not relitigate it next month.
 | Topic                                                                             | Covers                                                                                 | Entries |
 | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------- |
 | [`spatial-exploration-and-progress.md`](patterns/spatial-exploration-and-progress.md) | Fog-of-war as progress, locked regions that state their predicate, pin-synced detail rails, the linear path (rejected) | 4       |
+| [`guessing-and-answer-input.md`](patterns/guessing-and-answer-input.md)               | Fixed-crosshair aiming, pre-commit advisories, distance connectors, verdict sheets, the wrong-answer fork, reveal nameplates | 9       |
 
 ---
 

@@ -24,9 +24,9 @@
 # — so it stays silent there. Grounding an existing surface's redesign is on the human and
 # on CLAUDE.md, not on this hook. Do not "improve" it by widening the predicate.
 #
-# MATCHER NOTE: this hook must be wired to `Edit|Write|NotebookEdit|mcp__plugin_woz_code__Edit`.
-# Claude Code treats the matcher as a list of EXACT tool names, so a matcher of "Edit|Write"
-# never matches the MCP edit tool that agents here actually use — a guard wired to a tool
+# MATCHER NOTE: this hook must be wired to `Edit|Write|NotebookEdit`.
+# Claude Code treats the matcher as a list of EXACT tool names, so if agents here start
+# editing through an MCP tool, add its full name to the matcher. A guard wired to a tool
 # nobody calls is not a guard.
 #
 # Fail-OPEN on every path; never blocks the tool.

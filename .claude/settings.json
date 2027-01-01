@@ -12,7 +12,6 @@
       "Bash(git rev-list *)",
       "Bash(git merge-base *)",
       "ToolSearch",
-      "mcp__plugin_woz_code__Search",
       "mcp__mobbin__search_screens",
       "mcp__mobbin__search_flows",
       "mcp__mobbin__search_sections",
@@ -42,7 +41,7 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "Edit|Write|NotebookEdit|mcp__plugin_woz_code__Edit",
+        "matcher": "Edit|Write|NotebookEdit",
         "hooks": [
           {
             "type": "command",
